@@ -2,6 +2,8 @@
 
 An interactive demo of two security projects:
 
+**Live demo:** https://kaelee-security-demo.streamlit.app
+
 1. **GRC Risk Assessment and Control Mapping** for a fictional SaaS company (NIST CSF 2.0 and SOC 2)
 2. **AWS Account Hardening**, shown as a simulator
 
