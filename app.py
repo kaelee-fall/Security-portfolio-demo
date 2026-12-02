@@ -4,7 +4,7 @@
 2. AWS account hardening simulator (NO real AWS calls: everything is simulated)
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -39,8 +39,8 @@ RISKS = [
 ]
 
 CONTROLS = [
-    (1, "Security roles and leadership oversight defined", "GV.RR", "CC1.2, CC1.3", "Partial", "Medium"),
-    (2, "Annual risk assessment performed", "GV.RM", "CC3.2, CC3.3", "Partial", "High"),
+    (1, "Security roles and leadership oversight defined", "GV.RR, GV.OC", "CC1.2, CC1.3", "Partial", "Medium"),
+    (2, "Annual risk assessment performed", "GV.RM, ID.RA", "CC3.2, CC3.3", "Partial", "High"),
     (3, "Asset inventory (systems, data, SaaS)", "ID.AM", "CC6.1", "Partial", "Medium"),
     (4, "MFA enforced for all users and admins", "PR.AA", "CC6.1", "Partial", "High"),
     (5, "Joiner/mover/leaver process", "PR.AA", "CC6.2", "Partial", "High"),
@@ -48,12 +48,12 @@ CONTROLS = [
     (7, "Quarterly user access reviews", "PR.AA", "CC6.2, CC6.3", "Not implemented", "High"),
     (8, "Security awareness and phishing training", "PR.AT", "CC1.4, CC2.2", "Partial", "Medium"),
     (9, "Encryption at rest and in transit", "PR.DS", "CC6.1, CC6.7", "Implemented", "Low"),
-    (10, "Full-disk encryption and MDM on laptops", "PR.DS", "CC6.7", "Partial", "Medium"),
-    (11, "Vulnerability scanning and patch SLAs", "ID.RA", "CC7.1", "Not implemented", "High"),
+    (10, "Full-disk encryption and MDM on laptops", "PR.DS, PR.PS", "CC6.7", "Partial", "Medium"),
+    (11, "Vulnerability scanning and patch SLAs", "ID.RA, PR.PS", "CC7.1", "Not implemented", "High"),
     (12, "Change management with peer review", "PR.PS", "CC8.1", "Implemented", "Low"),
-    (13, "Centralized logging and alerting", "DE.CM", "CC7.2", "Not implemented", "High"),
-    (14, "Documented and tested incident response plan", "RS.MA", "CC7.3, CC7.4", "Not implemented", "High"),
-    (15, "Backups and tested recovery", "PR.IR", "A1.2, A1.3", "Partial", "Medium"),
+    (13, "Centralized logging and alerting", "DE.CM, DE.AE", "CC7.2", "Not implemented", "High"),
+    (14, "Documented and tested incident response plan", "RS.MA, RS.CO", "CC7.3, CC7.4", "Not implemented", "High"),
+    (15, "Backups and tested recovery", "PR.IR, RC.RP", "A1.2, A1.3", "Partial", "Medium"),
     (16, "Third-party / vendor risk management", "GV.SC", "CC9.2", "Not implemented", "Medium"),
 ]
 
@@ -204,7 +204,9 @@ elif page == "Project 1: Control Gap Explorer":
     )
 
     edited["Score"] = edited["Status"].map(STATUS_SCORE)
-    edited["Function"] = edited["NIST CSF 2.0"].str[:2].map(CSF_FUNCTIONS)
+    edited["Function"] = edited["NIST CSF 2.0"].apply(
+        lambda s: sorted({CSF_FUNCTIONS[c.strip()[:2]] for c in s.split(",")})
+    )
     overall = edited["Score"].mean() * 100
 
     a, b, c = st.columns(3)
@@ -216,7 +218,7 @@ elif page == "Project 1: Control Gap Explorer":
     )
 
     by_fn = (
-        edited.groupby("Function")["Score"].mean().mul(100).reset_index(name="Readiness %")
+        edited.explode("Function").groupby("Function")["Score"].mean().mul(100).reset_index(name="Readiness %")
     )
     order = [CSF_FUNCTIONS[k] for k in CSF_FUNCTIONS]
     by_fn["Function"] = pd.Categorical(by_fn["Function"], categories=order, ordered=True)
@@ -289,7 +291,7 @@ else:
         st.session_state.events.insert(
             0,
             {
-                "Time": datetime.now().strftime("%H:%M:%S"),
+                "Time (UTC)": datetime.now(timezone.utc).strftime("%H:%M:%S"),
                 "Scenario": scenario,
                 "Outcome": outcome,
                 "Detected / recorded?": detected,
